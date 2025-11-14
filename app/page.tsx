@@ -16,6 +16,7 @@ export default function Home() {
     }),
   });
   const [input, setInput] = useState("");
+  const isLoading = status === "streaming" || status === "submitted";
 
   console.log({
     messages,
@@ -63,15 +64,35 @@ export default function Home() {
                     )}
                   </div>
                   {message.parts
-                    .filter((part) => part.type === "text")
-                    .map((part, index) => (
-                      <div
-                        key={`${index}-${part.text}`}
-                        className="whitespace-pre-wrap"
-                      >
-                        {part.text}
-                      </div>
-                    ))}
+                    .filter(
+                      (part) =>
+                        part.type === "text" || part.type === "reasoning"
+                    )
+                    .map((part, index) => {
+                      if (part.type === "text") {
+                        return (
+                          <div
+                            key={`${index}-${part.type}-${part.text}`}
+                            className="whitespace-pre-wrap"
+                          >
+                            {part.text}
+                          </div>
+                        );
+                      }
+
+                      if (part.type === "reasoning" && part.state !== "done") {
+                        return (
+                          <div
+                            key={`${index}-${part.type}-${part.text}`}
+                            className="flex space-x-1"
+                          >
+                            <span className="animate-bounce delay-0">●</span>
+                            <span className="animate-bounce delay-150">●</span>
+                            <span className="animate-bounce delay-300">●</span>
+                          </div>
+                        );
+                      }
+                    })}
                 </div>
               </div>
             ))
