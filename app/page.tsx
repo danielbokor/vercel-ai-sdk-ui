@@ -22,6 +22,19 @@ export default function Home() {
     status,
   });
 
+  /**
+   * Find a way to render typing indicator while LLM is reasoning.
+   * Check logs for messages, look into parts
+   * 
+   * Here is a loading animation for you to use
+   * 
+   * <div className="flex space-x-1">
+      <span className="animate-bounce delay-0">●</span>
+      <span className="animate-bounce delay-150">●</span>
+      <span className="animate-bounce delay-300">●</span>
+    </div>
+   */
+
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
       <Card className="w-full max-w-2xl h-[600px] flex flex-col p-4 shadow-lg">
