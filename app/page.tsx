@@ -5,8 +5,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { MessageCircle, Send } from "lucide-react";
+import { Bot, MessageCircle, Send, User } from "lucide-react";
 import { useState } from "react";
+import { cn } from "../lib/utils";
 
 export default function Home() {
   const { messages, sendMessage, status } = useChat({
@@ -30,10 +31,51 @@ export default function Home() {
         </div>
 
         <div className="flex-1 overflow-y-auto space-y-4 mb-4 p-2">
-          <div className="flex flex-col items-center justify-center h-full text-gray-400 space-y-2">
-            <MessageCircle size={40} />
-            <p>Start a conversation</p>
-          </div>
+          {messages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full text-gray-400 space-y-2">
+              <MessageCircle size={40} />
+              <p>Start a conversation</p>
+            </div>
+          ) : (
+            messages.map((message) => (
+              <div
+                key={message.id}
+                className={cn(
+                  "flex",
+                  `${message.role === "user" ? "justify-end" : "justify-start"}`
+                )}
+              >
+                <div
+                  className={cn(
+                    "flex items-start space-x-2 max-w-[80%] p-3 rounded-lg",
+                    `${
+                      message.role === "user"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted"
+                    }`
+                  )}
+                >
+                  <div className="mt-0.5">
+                    {message.role === "user" ? (
+                      <User size={18} />
+                    ) : (
+                      <Bot size={18} />
+                    )}
+                  </div>
+                  {message.parts
+                    .filter((part) => part.type === "text")
+                    .map((part, index) => (
+                      <div
+                        key={`${index}-${part.text}`}
+                        className="whitespace-pre-wrap"
+                      >
+                        {part.text}
+                      </div>
+                    ))}
+                </div>
+              </div>
+            ))
+          )}
         </div>
 
         <form
