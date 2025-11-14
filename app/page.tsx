@@ -5,18 +5,19 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { Bot, MessageCircle, Send, User } from "lucide-react";
+import { Bot, MessageCircle, RefreshCw, Send, User } from "lucide-react";
 import { useState } from "react";
 import { cn } from "../lib/utils";
 
 export default function Home() {
-  const { messages, sendMessage, status } = useChat({
+  const { messages, sendMessage, status, clearError } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/chat",
     }),
   });
   const [input, setInput] = useState("");
   const isLoading = status === "streaming" || status === "submitted";
+  const isError = status === "error";
 
   console.log({
     messages,
@@ -28,7 +29,9 @@ export default function Home() {
       <Card className="w-full max-w-2xl h-[600px] flex flex-col p-4 shadow-lg">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-2xl font-bold">AI Chatbot</h1>
-          <div className="text-sm text-gray-500">{"Ready"}</div>
+          <div className="text-sm text-gray-500">
+            {isLoading ? "Loading..." : "Ready"}
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto space-y-4 mb-4 p-2">
@@ -97,6 +100,22 @@ export default function Home() {
               </div>
             ))
           )}
+
+          {isError && (
+            <div className="flex justify-center">
+              <div className="bg-red-100 text-red-600 p-3 rounded-md text-sm flex items-center space-x-2">
+                <span>An error occurred. Please try again.</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => clearError()}
+                  className="h-8 text-red-600 border-red-200 hover:bg-red-50"
+                >
+                  <RefreshCw size={14} className="mr-1" /> Retry
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
         <form
@@ -114,9 +133,9 @@ export default function Home() {
             onChange={(e) => setInput(e.target.value)}
             placeholder="Type your message..."
             className="flex-1"
-            disabled={status !== "ready"}
+            disabled={isLoading}
           />
-          <Button type="submit" disabled={false}>
+          <Button type="submit" disabled={isLoading || input.trim() === ""}>
             <Send className="h-4 w-4" />
           </Button>
         </form>
