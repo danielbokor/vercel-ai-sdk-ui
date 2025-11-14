@@ -4,16 +4,38 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import {
+  DefaultChatTransport,
+  lastAssistantMessageIsCompleteWithToolCalls,
+} from "ai";
 import { Bot, MessageCircle, RefreshCw, Send, User } from "lucide-react";
 import { useState } from "react";
 import { cn } from "../lib/utils";
 
 export default function Home() {
-  const { messages, sendMessage, status, clearError } = useChat({
+  const { messages, sendMessage, status, clearError, addToolOutput } = useChat({
     transport: new DefaultChatTransport({
       api: "/api/chat",
     }),
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+    async onToolCall({ toolCall }) {
+      // Check if it's a dynamic tool first for proper type narrowing
+      if (toolCall.dynamic) {
+        return;
+      }
+
+      if (toolCall.toolName === "getWeather") {
+        // No await - avoids potential deadlocks
+        addToolOutput({
+          tool: "getWeather",
+          toolCallId: toolCall.toolCallId,
+          output: {
+            location: "Cluj-Napoca",
+            temperature: 60,
+          },
+        });
+      }
+    },
   });
   const [input, setInput] = useState("");
   const isLoading = status === "streaming" || status === "submitted";
@@ -69,7 +91,9 @@ export default function Home() {
                   {message.parts
                     .filter(
                       (part) =>
-                        part.type === "text" || part.type === "reasoning"
+                        part.type === "text" ||
+                        part.type === "reasoning" ||
+                        part.type === "tool-getWeather"
                     )
                     .map((part, index) => {
                       if (part.type === "text") {
@@ -94,6 +118,57 @@ export default function Home() {
                             <span className="animate-bounce delay-300">●</span>
                           </div>
                         );
+                      }
+
+                      if (part.type === "tool-getWeather") {
+                        const callId = part.toolCallId;
+
+                        switch (part.state) {
+                          // example of pre-rendering streaming tool inputs:
+                          case "input-streaming":
+                            return (
+                              <pre key={callId}>
+                                {JSON.stringify(part, null, 2)}
+                              </pre>
+                            );
+                          case "input-available":
+                            return (
+                              <div key={callId}>
+                                {`Getting weather information for ${
+                                  (part.input as { location: string }).location
+                                }...`}
+                              </div>
+                            );
+                          case "output-available":
+                            return (
+                              <div key={callId}>
+                                {`Weather in ${
+                                  (part.input as { location: string }).location
+                                }: ${
+                                  (
+                                    part.output as {
+                                      location: string;
+                                      temperature: number;
+                                    }
+                                  ).temperature
+                                }`}
+                              </div>
+                            );
+                          case "output-error":
+                            return (
+                              <div key={callId}>
+                                Error getting weather for{" "}
+                                {
+                                  (
+                                    part.input as
+                                      | { location: string }
+                                      | undefined
+                                  )?.location
+                                }
+                                : {part.errorText}
+                              </div>
+                            );
+                        }
                       }
                     })}
                 </div>
